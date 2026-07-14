@@ -1,15 +1,22 @@
 // clang-format off
+
+#include "keycodes.h"
 #include QMK_KEYBOARD_H
 #include "oled.c"
 
 // 1. Setup Aliases (<7 chars)
-#define DEL_WRD LCTL(KC_BSPC)     // Direct Windows shortcut 
+#define DEL_WRD LCTL(KC_BSPC)
 #define CT_LEFT LCTL(KC_LEFT)
-#define SF_LPRN LSFT_T(KC_LPRN)
+#define CT_RGHT LCTL(KC_RIGHT)
+#define CT_ENT  LCTL(KC_ENT)
+#define CS_ENT  LCTL(LSFT(KC_ENT))
+#define CT_SLSH LCTL(KC_SLSH)
 
 // 2. Custom macros
-#define DEL_LIN SAFE_RANGE         // Starts at the safe zone
-#define SP_L1   (SAFE_RANGE + 1)   // Custom Space / Layer 1 / Layer 2
+#define DEL_LIN (QK_USER + 0)      // Starts at the safe zone
+#define SP_L1   (QK_USER + 1)      // Custom Space / Layer 1 / Layer 2
+#define VS_COMM (QK_USER + 2)      // VSCode Comment: Ctrl+K, Ctrl+C
+#define VS_UNCO (QK_USER + 3)      // VSCode Uncomment: Ctrl+K, Ctrl+U
 
 // 3. Fallback for TAPPING_TERM
 #ifndef TAPPING_TERM
@@ -86,6 +93,24 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
                 tap_code(KC_BSPC);         
             }
             return false;
+
+        case VS_COMM:
+            if (record->event.pressed) {
+                register_code(KC_LCTL);
+                tap_code(KC_K);
+                tap_code(KC_C);
+                unregister_code(KC_LCTL);
+            }
+            return false;
+
+        case VS_UNCO:
+            if (record->event.pressed) {
+                register_code(KC_LCTL);
+                tap_code(KC_K);
+                tap_code(KC_U);
+                unregister_code(KC_LCTL);
+            }
+            return false;
     }
     
     return true; // Pass all other keys through normally
@@ -111,31 +136,31 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   KC_GRV , KC_1   , KC_2   , QK_BOOT, KC_4   , KC_5   ,                      KC_6   , KC_7   , QK_BOOT, KC_9   , KC_0   , KC_GRV ,
   KC_TAB , KC_Q   , KC_W   , KC_E   , KC_R   , KC_T   ,                      KC_Y   , KC_U   , KC_I   , KC_O   , KC_P   , KC_BSPC,
   KC_ESC , KC_A   , KC_S   , KC_D   , KC_F   , KC_G   ,                      KC_H   , KC_J   , KC_K   , KC_L   , KC_SCLN, KC_QUOT,
-  SF_LPRN, KC_Z   , KC_X   , KC_C   , KC_V   , KC_B   , KC_MUTE,    XXXXXXX, KC_N   , KC_M   , KC_COMM, KC_DOT , KC_SLSH, KC_RSFT,
+  SC_LSPO, KC_Z   , KC_X   , KC_C   , KC_V   , KC_B   , KC_MUTE,    XXXXXXX, KC_N   , KC_M   , KC_COMM, KC_DOT , KC_SLSH, SC_RSPC,
                     KC_LGUI, KC_LCTL, KC_LALT, SP_L1  , KC_ENT ,    SP_L1  , KC_SPC , KC_RCTL, KC_RALT, KC_RGUI
 ),
 
 [1] = LAYOUT(
-  KC_GRV , KC_F1  , KC_F2  , KC_F3  , KC_F4  , KC_F5  ,                      KC_F6  , KC_F7  , QK_BOOT, KC_F9  , KC_F10 , KC_GRV ,
-  KC_TAB , DEL_LIN, DEL_WRD, KC_HOME, KC_END , KC_T   ,                      KC_Y   , KC_U   , KC_I   , KC_O   , KC_P   , KC_BSPC,
-  KC_UNDS, KC_A   , KC_LEFT, KC_UP  , KC_DOWN, KC_RGHT,                      KC_LEFT, KC_DOWN, KC_UP  , KC_RGHT, KC_SCLN, KC_QUOT,
-  SF_LPRN, KC_Z   , KC_X   , KC_COMM, KC_BSPC, KC_DEL , KC_MUTE,    XXXXXXX, KC_N   , KC_M   , KC_COMM, KC_DOT , KC_SLSH, KC_RSFT,
-                    KC_LGUI, KC_LCTL, KC_LALT, KC_A   , KC_ENT ,    KC_SPC , MO(1)  , KC_RCTL, KC_RALT, KC_RGUI
+  KC_PGUP, KC_F1  , KC_F2  , KC_F3  , KC_F4  , KC_F5  ,                      KC_F6  , KC_F7  , QK_BOOT, KC_F9  , KC_F10 , KC_GRV ,
+  KC_PGDN, DEL_LIN, DEL_WRD, KC_HOME, KC_END , CT_ENT ,                      KC_Y   , KC_U   , KC_I   , KC_O   , KC_P   , KC_BSPC,
+  KC_UNDS, CT_SLSH, KC_LEFT, KC_UP  , KC_DOWN, KC_RGHT,                      KC_LEFT, KC_DOWN, KC_UP  , KC_RGHT, KC_LBRC, KC_RBRC,
+  SC_LSPO, VS_COMM, VS_UNCO, KC_COMM, KC_BSPC, KC_DEL , KC_MUTE,    XXXXXXX, KC_BSPC, KC_DEL , KC_COMM, KC_DOT , KC_BSLS, SC_RSPC,
+                    KC_LGUI, KC_LCTL, KC_LALT, KC_NO  , KC_ENT ,    KC_NO  , KC_SPC , KC_RCTL, KC_RALT, KC_RGUI
 ),
 
 [2] = LAYOUT(
   KC_GRV , KC_1   , KC_2   , KC_3   , KC_4   , KC_5   ,                      KC_6   , KC_7   , QK_BOOT, KC_9   , KC_0   , KC_GRV ,
-  KC_TAB , KC_Q   , KC_W   , KC_E   , KC_R   , KC_T   ,                      KC_Y   , KC_U   , KC_I   , KC_O   , KC_P   , KC_BSPC,
-  KC_ESC , KC_UP  , CT_LEFT, KC_D   , KC_F   , KC_G   ,                      KC_M   , KC_J   , KC_K   , KC_L   , KC_SCLN, KC_QUOT,
-  SF_LPRN, KC_Z   , KC_X   , KC_C   , KC_V   , KC_B   , KC_MUTE,    XXXXXXX, KC_N   , KC_M   , KC_COMM, KC_DOT , KC_SLSH, KC_RSFT,
-                    KC_LGUI, KC_LCTL, KC_LALT, MO(1)  , KC_ENT ,    KC_SPC , MO(1)  , KC_RCTL, KC_RALT, KC_RGUI
+  KC_TAB , KC_Q   , KC_W   , KC_E   , KC_R   , CS_ENT ,                      KC_Y   , KC_U   , KC_I   , KC_O   , KC_P   , KC_BSPC,
+  KC_ESC , KC_UP  , CT_LEFT, KC_D   , KC_F   , CT_RGHT,                      KC_M   , KC_J   , KC_K   , KC_L   , KC_SCLN, KC_QUOT,
+  SC_LSPO, KC_Z   , KC_X   , KC_C   , KC_V   , KC_B   , KC_MUTE,    XXXXXXX, KC_N   , KC_M   , KC_COMM, KC_DOT , KC_SLSH, SC_RSPC,
+                    KC_LGUI, KC_LCTL, KC_LALT, KC_NO  , KC_ENT ,    KC_NO  , MO(1)  , KC_RCTL, KC_RALT, KC_RGUI
 ),
 
 [3] = LAYOUT(
   KC_GRV , KC_1   , KC_2   , KC_3   , KC_4   , KC_5   ,                      KC_6   , KC_7   , KC_8   , KC_9   , KC_0   , KC_GRV ,
   KC_TAB , KC_Q   , KC_W   , KC_E   , KC_R   , KC_T   ,                      KC_Y   , KC_U   , KC_I   , KC_O   , KC_P   , KC_BSPC,
   KC_ESC , KC_A   , KC_S   , KC_D   , KC_F   , KC_G   ,                      KC_H   , KC_J   , KC_K   , KC_L   , KC_SCLN, KC_QUOT,
-  SF_LPRN, KC_Z   , KC_X   , KC_C   , KC_V   , KC_B   , KC_MUTE,    XXXXXXX, KC_N   , KC_M   , KC_COMM, KC_DOT , KC_SLSH, KC_RSFT,
+  SC_LSPO, KC_Z   , KC_X   , KC_C   , KC_V   , KC_B   , KC_MUTE,    XXXXXXX, KC_N   , KC_M   , KC_COMM, KC_DOT , KC_SLSH, SC_RSPC,
                     KC_LGUI, KC_LCTL, KC_LALT, MO(1)  , KC_ENT ,    KC_SPC , MO(1)  , KC_RCTL, KC_RALT, KC_RGUI
 )
 };

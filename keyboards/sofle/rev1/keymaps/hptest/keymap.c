@@ -11,12 +11,14 @@
 #define CT_ENT  LCTL(KC_ENT)
 #define CS_ENT  LCTL(LSFT(KC_ENT))
 #define CT_SLSH LCTL(KC_SLSH)
+#define SF_F9   LSFT(KC_F9)
 
 // 2. Custom macros
 #define DEL_LIN (QK_USER + 0)      // Starts at the safe zone
 #define SP_L1   (QK_USER + 1)      // Custom Space / Layer 1 / Layer 2
 #define VS_COMM (QK_USER + 2)      // VSCode Comment: Ctrl+K, Ctrl+C
 #define VS_UNCO (QK_USER + 3)      // VSCode Uncomment: Ctrl+K, Ctrl+U
+#define CT_LEAD (QK_USER + 4)      // Leader on Tap, LCtrl on Hold
 
 // 3. Fallback for TAPPING_TERM
 #ifndef TAPPING_TERM
@@ -35,6 +37,16 @@ enum spc_state {
 static enum spc_state current_spc_state = SP_IDLE;
 static uint16_t spc_timer = 0;
 
+// Custom State Machine for CT_LEAD
+enum ct_lead_state {
+    CT_LEAD_IDLE,
+    CT_LEAD_FIRST_PRESS,
+    CT_LEAD_HOLD
+};
+
+static enum ct_lead_state current_ct_lead_state = CT_LEAD_IDLE;
+static uint16_t ct_lead_timer = 0;
+
 void matrix_scan_user(void) {
     if (current_spc_state == SP_FIRST_PRESS && timer_elapsed(spc_timer) >= TAPPING_TERM) {
         current_spc_state = SP_HOLD_L1;
@@ -42,6 +54,11 @@ void matrix_scan_user(void) {
     } else if (current_spc_state == SP_WAITING_DOUBLE && timer_elapsed(spc_timer) >= TAPPING_TERM) {
         current_spc_state = SP_IDLE;
         tap_code(KC_SPC);
+    }
+
+    if (current_ct_lead_state == CT_LEAD_FIRST_PRESS && timer_elapsed(ct_lead_timer) >= TAPPING_TERM) {
+        current_ct_lead_state = CT_LEAD_HOLD;
+        register_code(KC_LCTL);
     }
 }
 
@@ -59,7 +76,32 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
         }
     }
 
+    // If another key is pressed, handle any pending CT_LEAD state first
+    if (record->event.pressed && keycode != CT_LEAD) {
+        if (current_ct_lead_state == CT_LEAD_FIRST_PRESS) {
+            // User held CT_LEAD and typed another key -> activate LCTL instantly
+            current_ct_lead_state = CT_LEAD_HOLD;
+            register_code(KC_LCTL);
+        }
+    }
+
     switch (keycode) {
+        case CT_LEAD:
+            if (record->event.pressed) {
+                current_ct_lead_state = CT_LEAD_FIRST_PRESS;
+                ct_lead_timer = timer_read();
+            } else { // Released
+                if (current_ct_lead_state == CT_LEAD_FIRST_PRESS) {
+                    // Released before TAPPING_TERM and without other keypresses -> it's a tap
+                    current_ct_lead_state = CT_LEAD_IDLE;
+                    leader_start();
+                } else if (current_ct_lead_state == CT_LEAD_HOLD) {
+                    unregister_code(KC_LCTL);
+                    current_ct_lead_state = CT_LEAD_IDLE;
+                }
+            }
+            return false; // Intercept completely from QMK core
+
         case SP_L1:
             if (record->event.pressed) {
                 if (current_spc_state == SP_WAITING_DOUBLE) {
@@ -137,12 +179,12 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   KC_TAB , KC_Q   , KC_W   , KC_E   , KC_R   , KC_T   ,                      KC_Y   , KC_U   , KC_I   , KC_O   , KC_P   , KC_BSPC,
   KC_ESC , KC_A   , KC_S   , KC_D   , KC_F   , KC_G   ,                      KC_H   , KC_J   , KC_K   , KC_L   , KC_SCLN, KC_QUOT,
   SC_LSPO, KC_Z   , KC_X   , KC_C   , KC_V   , KC_B   , KC_MUTE,    XXXXXXX, KC_N   , KC_M   , KC_COMM, KC_DOT , KC_SLSH, SC_RSPC,
-                    KC_LGUI, KC_LCTL, KC_LALT, SP_L1  , KC_ENT ,    SP_L1  , KC_SPC , KC_RCTL, KC_RALT, KC_RGUI
+                    KC_LGUI, CT_LEAD, KC_LALT, SP_L1  , KC_ENT ,    SP_L1  , KC_SPC , KC_RCTL, KC_RALT, KC_RGUI
 ),
 
 [1] = LAYOUT(
   KC_PGUP, KC_F1  , KC_F2  , KC_F3  , KC_F4  , KC_F5  ,                      KC_F6  , KC_F7  , QK_BOOT, KC_F9  , KC_F10 , KC_GRV ,
-  KC_PGDN, DEL_LIN, DEL_WRD, KC_HOME, KC_END , CT_ENT ,                      KC_Y   , KC_U   , KC_I   , KC_O   , KC_P   , KC_BSPC,
+  KC_PGDN, DEL_LIN, DEL_WRD, KC_HOME, KC_END , CT_ENT ,                      KC_Y   , KC_U   , KC_HOME, KC_END , KC_P   , KC_BSPC,
   KC_UNDS, CT_SLSH, KC_LEFT, KC_UP  , KC_DOWN, KC_RGHT,                      KC_LEFT, KC_DOWN, KC_UP  , KC_RGHT, KC_LBRC, KC_RBRC,
   SC_LSPO, VS_COMM, VS_UNCO, KC_COMM, KC_BSPC, KC_DEL , KC_MUTE,    XXXXXXX, KC_BSPC, KC_DEL , KC_COMM, KC_DOT , KC_BSLS, SC_RSPC,
                     KC_LGUI, KC_LCTL, KC_LALT, KC_NO  , KC_ENT ,    KC_NO  , KC_SPC , KC_RCTL, KC_RALT, KC_RGUI
@@ -150,7 +192,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 
 [2] = LAYOUT(
   KC_GRV , KC_1   , KC_2   , KC_3   , KC_4   , KC_5   ,                      KC_6   , KC_7   , QK_BOOT, KC_9   , KC_0   , KC_GRV ,
-  KC_TAB , KC_Q   , KC_W   , KC_E   , KC_R   , CS_ENT ,                      KC_Y   , KC_U   , KC_I   , KC_O   , KC_P   , KC_BSPC,
+  KC_TAB , KC_F7  , KC_F8  , KC_F9  , SF_F9  , CS_ENT ,                      KC_Y   , KC_U   , KC_I   , KC_O   , KC_P   , KC_BSPC,
   KC_ESC , KC_UP  , CT_LEFT, KC_D   , KC_F   , CT_RGHT,                      KC_M   , KC_J   , KC_K   , KC_L   , KC_SCLN, KC_QUOT,
   SC_LSPO, KC_Z   , KC_X   , KC_C   , KC_V   , KC_B   , KC_MUTE,    XXXXXXX, KC_N   , KC_M   , KC_COMM, KC_DOT , KC_SLSH, SC_RSPC,
                     KC_LGUI, KC_LCTL, KC_LALT, KC_NO  , KC_ENT ,    KC_NO  , MO(1)  , KC_RCTL, KC_RALT, KC_RGUI
@@ -188,3 +230,9 @@ uint16_t get_tapping_term(uint16_t keycode, keyrecord_t *record) {
 	}
 }
 #endif
+
+void leader_end_user(void) {
+    if (leader_sequence_one_key(KC_A)) {
+        SEND_STRING_DELAY("bravewater123@",50);
+    }
+}

@@ -19,5 +19,5 @@ RGBLIGHT_ENABLE = yes
 VIA_ENABLE = yes
 VIAL_ENABLE = yes
 VIAL_INSECURE = yes
-# TAP_DANCE_ENABLE = yes       # Keeps QMK's core Tap Dance engine on
+TAP_DANCE_ENABLE = yes       # Keeps QMK's core Tap Dance engine on
 # VIAL_TAP_DANCE_ENABLE = no   # Turns off Vial's GUI Tap Dance array override

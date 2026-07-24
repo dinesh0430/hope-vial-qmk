@@ -2,7 +2,7 @@
 
 #include "keycodes.h"
 #include QMK_KEYBOARD_H
-#include "oled.c"
+#include "oled_hope.c"
 
 // 1. Setup Aliases (<7 chars)
 #define DEL_WRD LCTL(KC_BSPC)
@@ -20,16 +20,18 @@
 #define SP_L1   (QK_USER + 1)      // Custom Space / Layer 1 / Layer 2
 #define VS_COMM (QK_USER + 2)      // VSCode Comment: Ctrl+K, Ctrl+C
 #define VS_UNCO (QK_USER + 3)      // VSCode Uncomment: Ctrl+K, Ctrl+U
-#define TD_ALTD TD(TD_ALT_LEAD)
+#define ICON_UP (QK_USER + 4)      // Cycle Icon Up
+#define ICON_DN (QK_USER + 5)      // Cycle Icon Down
+#define ICN_RND (QK_USER + 6)      // Randomize Icons
+#define TD_GUI  TD(0)
 
 // 3. Tap Dance Setup
 enum {
-    TD_ALT_LEAD = 0
+    TD_GUI_LEADER = 0
 };
 
 extern tap_dance_action_t tap_dance_actions[];
 
-// Advanced Tap Dance State Tracking
 typedef struct {
     bool is_press_action;
     uint8_t state;
@@ -41,7 +43,7 @@ enum {
     DOUBLE_TAP
 };
 
-static td_state_t td_alt_state = { .is_press_action = true, .state = 0 };
+static td_state_t td_gui_state = { .is_press_action = true, .state = 0 };
 
 uint8_t cur_dance(tap_dance_state_t *state) {
     if (state->count == 1) {
@@ -53,12 +55,12 @@ uint8_t cur_dance(tap_dance_state_t *state) {
     return 0;
 }
 
-void alt_lead_finished(tap_dance_state_t *state, void *user_data) {
-    td_alt_state.state = cur_dance(state);
-    switch (td_alt_state.state) {
+void gui_lead_finished(tap_dance_state_t *state, void *user_data) {
+    td_gui_state.state = cur_dance(state);
+    switch (td_gui_state.state) {
         case SINGLE_TAP:
         case SINGLE_HOLD:
-            register_code(KC_LALT);
+            register_code(KC_LGUI);
             break;
         case DOUBLE_TAP:
             leader_start();
@@ -66,19 +68,22 @@ void alt_lead_finished(tap_dance_state_t *state, void *user_data) {
     }
 }
 
-void alt_lead_reset(tap_dance_state_t *state, void *user_data) {
-    switch (td_alt_state.state) {
+void gui_lead_reset(tap_dance_state_t *state, void *user_data) {
+    switch (td_gui_state.state) {
         case SINGLE_TAP:
         case SINGLE_HOLD:
-            unregister_code(KC_LALT);
+            unregister_code(KC_LGUI);
             break;
     }
-    td_alt_state.state = 0;
+    td_gui_state.state = 0;
 }
 
+void qp_setup_oled(void);
+
 void keyboard_post_init_user(void) {
-    tap_dance_action_t action = ACTION_TAP_DANCE_FN_ADVANCED(NULL, alt_lead_finished, alt_lead_reset);
-    tap_dance_actions[TD_ALT_LEAD] = action;
+    qp_setup_oled();
+    tap_dance_action_t action = ACTION_TAP_DANCE_FN_ADVANCED(NULL, gui_lead_finished, gui_lead_reset);
+    tap_dance_actions[TD_GUI_LEADER] = action;
 }
 
 
@@ -111,6 +116,10 @@ void matrix_scan_user(void) {
 }
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
+    extern void shuffle_icons(void);
+    if (record->event.pressed) {
+        shuffle_icons(); // Instantly returns if already shuffled!
+    }
     // If another key is pressed, handle any pending Space state first
     if (record->event.pressed && keycode != SP_L1) {
         if (current_spc_state == SP_FIRST_PRESS) {
@@ -126,6 +135,18 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
 
 
     switch (keycode) {
+        case ICON_UP:
+            if (record->event.pressed) {
+                extern void cycle_nerd_icon(bool forward);
+                cycle_nerd_icon(true);
+            }
+            return false;
+        case ICON_DN:
+            if (record->event.pressed) {
+                extern void cycle_nerd_icon(bool forward);
+                cycle_nerd_icon(false);
+            }
+            return false;
         case SP_L1:
             if (record->event.pressed) {
                 if (current_spc_state == SP_WAITING_DOUBLE) {
@@ -177,6 +198,13 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
                 unregister_code(KC_LCTL);
             }
             return false;
+
+        case ICN_RND:
+            if (record->event.pressed) {
+                extern void reshuffle_icons(void);
+                reshuffle_icons();
+            }
+            return false;
     }
 
     return true; // Pass all other keys through normally
@@ -203,7 +231,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   KC_TAB , KC_Q   , KC_W   , KC_E   , KC_R   , KC_T   ,                      KC_Y   , KC_U   , KC_I   , KC_O   , KC_P   , KC_BSPC,
   KC_ESC , KC_A   , KC_S   , KC_D   , KC_F   , KC_G   ,                      KC_H   , KC_J   , KC_K   , KC_L   , KC_SCLN, KC_QUOT,
   KC_LSFT, KC_Z   , KC_X   , KC_C   , KC_V   , KC_B   , KC_MUTE,    XXXXXXX, KC_N   , KC_M   , KC_COMM, KC_DOT , KC_SLSH, KC_RSFT,
-                    KC_LGUI, KC_LCTL, TD_ALTD, SP_L1  , KC_ENT ,    SP_L1  , KC_SPC , KC_RCTL, KC_RALT, KC_RGUI
+                    TD_GUI , KC_LCTL, KC_LALT, SP_L1  , KC_ENT ,    SP_L1  , KC_SPC , KC_RCTL, KC_RALT, KC_RGUI
 ),
 
 [1] = LAYOUT(
@@ -211,15 +239,15 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   KC_PGDN, DEL_LIN, DEL_WRD, KC_HOME, KC_END , CT_ENT ,                      KC_Y   , KC_U   , KC_HOME, KC_END , SF_LPR , SF_RPR ,
   KC_UNDS, CT_SLSH, KC_LEFT, KC_UP  , KC_DOWN, KC_RGHT,                      KC_LEFT, KC_DOWN, KC_UP  , KC_RGHT, SF_LPR , KC_EQL ,
   KC_LSFT, VS_COMM, VS_UNCO, KC_COMM, KC_BSPC, KC_DEL , KC_MUTE,    XXXXXXX, KC_BSPC, KC_DEL , KC_LBRC, KC_RBRC , KC_BSLS, KC_EQL ,
-                    KC_LGUI, KC_LCTL, TD_ALTD, KC_NO  , KC_ENT ,    KC_NO  , KC_SPC , KC_RCTL, KC_RALT, KC_RGUI
+                    TD_GUI , KC_LCTL, KC_LALT, KC_NO  , KC_ENT ,    KC_NO  , KC_SPC , KC_RCTL, KC_RALT, KC_RGUI
 ),
 
 [2] = LAYOUT(
   KC_GRV , KC_1   , KC_2   , QK_BOOT, KC_4   , KC_5   ,                      KC_6   , KC_7   , QK_BOOT, KC_9   , KC_0   , KC_MINS,
   KC_TAB , KC_F7  , KC_F8  , KC_F9  , SF_F9  , CS_ENT ,                      KC_Y   , KC_U   , KC_I   , KC_O   , KC_P   , KC_BSPC,
-  KC_ESC , KC_UP  , CT_LEFT, KC_D   , KC_F   , CT_RGHT,                      CT_LEFT, KC_J   , KC_K   , CT_RGHT, KC_SCLN, KC_QUOT,
-  KC_LSFT, KC_Z   , KC_X   , KC_C   , KC_V   , KC_B   , KC_MUTE,    XXXXXXX, KC_N   , KC_M   , KC_COMM, KC_DOT , KC_SLSH, KC_RSFT,
-                    KC_LGUI, KC_LCTL, TD_ALTD, KC_NO  , KC_ENT ,    KC_NO  , MO(1)  , KC_RCTL, KC_RALT, KC_RGUI
+  KC_ESC , QK_LEAD, CT_LEFT, KC_D   , KC_F   , CT_RGHT,                      CT_LEFT, KC_J   , KC_K   , CT_RGHT, KC_SCLN, KC_QUOT,
+  KC_LSFT, KC_Z   , KC_X   , ICN_RND, ICON_DN, ICON_UP, KC_MUTE,    XXXXXXX, ICON_DN, ICON_UP, ICN_RND, KC_DOT , KC_SLSH, KC_RSFT,
+                    TD_GUI , KC_LCTL, KC_LALT, KC_NO  , KC_ENT ,    KC_NO  , MO(1)  , KC_RCTL, KC_RALT, KC_RGUI
 ),
 
 [3] = LAYOUT(
@@ -227,14 +255,14 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   KC_TAB , KC_Q   , KC_W   , KC_E   , KC_R   , KC_T   ,                      KC_Y   , KC_U   , KC_I   , KC_O   , KC_P   , KC_BSPC,
   KC_ESC , KC_A   , KC_S   , KC_D   , KC_F   , KC_G   ,                      KC_H   , KC_J   , KC_K   , KC_L   , KC_SCLN, KC_QUOT,
   KC_LSFT, KC_Z   , KC_X   , KC_C   , KC_V   , KC_B   , KC_MUTE,    XXXXXXX, KC_N   , KC_M   , KC_COMM, KC_DOT , KC_SLSH, KC_RSFT,
-                    KC_LGUI, KC_LCTL, TD_ALTD, MO(1)  , KC_ENT ,    KC_SPC , MO(1)  , KC_RCTL, KC_RALT, KC_RGUI
+                    TD_GUI , KC_LCTL, KC_LALT, MO(1)  , KC_ENT ,    KC_SPC , MO(1)  , KC_RCTL, KC_RALT, KC_RGUI
 )
 };
 
 
 const uint16_t PROGMEM encoder_map[][NUM_ENCODERS][2] = {
     [0] = { ENCODER_CCW_CW(KC_BRID, KC_BRIU), ENCODER_CCW_CW(KC_VOLD, KC_VOLU) },
-    [1] = { ENCODER_CCW_CW(KC_TRNS, KC_TRNS), ENCODER_CCW_CW(KC_TRNS, KC_TRNS) },
+    [1] = { ENCODER_CCW_CW(ICON_DN, ICON_UP), ENCODER_CCW_CW(ICON_DN, ICON_UP) },
     [2] = { ENCODER_CCW_CW(KC_TRNS, KC_TRNS), ENCODER_CCW_CW(KC_TRNS, KC_TRNS) },
     [3] = { ENCODER_CCW_CW(KC_TRNS, KC_TRNS), ENCODER_CCW_CW(KC_TRNS, KC_TRNS) },
 };
@@ -255,8 +283,16 @@ uint16_t get_tapping_term(uint16_t keycode, keyrecord_t *record) {
 }
 #endif
 
+void leader_start_user(void) {
+    extern void oled_set_leader_state(bool active);
+    oled_set_leader_state(true);
+}
+
 void leader_end_user(void) {
+    extern void oled_set_leader_state(bool active);
+    oled_set_leader_state(false);
+
     if (leader_sequence_one_key(KC_A)) {
-        SEND_STRING_DELAY("bravewater123@",50);
+        SEND_STRING_DELAY("bravewater123@",30);
     }
 }

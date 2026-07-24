@@ -45,7 +45,12 @@
 // // #define CONSOLE_ENABLE
 #define DEBUG_MATRIX_SCAN_RATE
 
+#define QUANTUM_PAINTER_NUM_FONTS 8
+
 // #define TAPPING_TERM_PER_KEY
 
-#define LEADER_PER_KEY_TIMING
-#define LEADER_TIMEOUT 200
+// Disable the Leader timer entirely for stress-free single-key macros
+#define LEADER_NO_TIMEOUT
+
+// Disable Quantum Painter screen sleep (Always On)
+#define QUANTUM_PAINTER_DISPLAY_TIMEOUT 0

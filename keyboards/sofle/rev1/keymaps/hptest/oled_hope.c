@@ -460,7 +460,6 @@ void oled_set_leader_state(bool active) {
 }
 
 void cycle_nerd_icon(bool forward) {
-    oled_reset_screensaver();
     if (forward) {
         current_icon_idx = (current_icon_idx + 1) % NUM_ICONS;
     } else {
@@ -472,7 +471,6 @@ void cycle_nerd_icon(bool forward) {
 }
 
 void cycle_oled_page(bool forward) {
-    oled_reset_screensaver();
     if (forward) {
         current_oled_page = (current_oled_page + 1) % NUM_OLED_PAGES;
     } else {
@@ -509,8 +507,8 @@ void housekeeping_task_user(void) {
 
     uint32_t elapsed = timer_elapsed32(last_activity_timer);
 
-    // Turn off screen after 5 minutes of inactivity (300,000 ms)
-    if (elapsed > 300000) {
+    // Turn off screen after 3 minutes of inactivity (180,000 ms)
+    if (elapsed > 180000) {
         if (!is_screen_off) {
             is_screen_off = true;
             qp_clear(display);
@@ -520,7 +518,7 @@ void housekeeping_task_user(void) {
         return; // Skip drawing when screen is off
     }
 
-    // Screensaver idle check (1 minute = 60,000 ms)
+    // Screensaver idle check (60 seconds = 60,000 ms)
     if (elapsed > 60000) {
         if (!is_screensaver_active) {
             is_screensaver_active = true;
@@ -554,9 +552,9 @@ void housekeeping_task_user(void) {
         }
     }
 
-    // Auto-cycle icon every 2 seconds to prevent burn-in
+    // Auto-cycle icon every 1.5 seconds to prevent burn-in
     static uint32_t cycle_timer = 0;
-    if (timer_elapsed32(cycle_timer) > 2000) {
+    if (timer_elapsed32(cycle_timer) > 1500) {
         cycle_timer = timer_read32();
         cycle_nerd_icon(true);
     }

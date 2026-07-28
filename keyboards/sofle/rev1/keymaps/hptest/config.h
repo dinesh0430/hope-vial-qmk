@@ -11,8 +11,8 @@
     // Left Side Explicit Configuration
     #define VIAL_KEYBOARD_UID { 0x05, 0xCD, 0x9F, 0x8A, 0xF4, 0xDF, 0xDE, 0xB2 }
     // Uses default PRODUCT_ID (0x0287) from your info.json/rules.mk
-	// // #define BOOTMAGIC_ROW 0
-    // // #define BOOTMAGIC_COLUMN 0
+	// // #define BOOTMAGIC_ROW 0     // (Not required: globally defined at top)
+    // // #define BOOTMAGIC_COLUMN 0  // (Not required: globally defined at top)
 
 #elif defined(IS_RIGHT_SIDE)
     // Right Side Explicit Configuration
@@ -20,8 +20,8 @@
     #undef  PRODUCT_ID
     #define PRODUCT_ID 0x0288
     #define MASTER_RIGHT
-	// // #define BOOTMAGIC_ROW 9
-    // // #define BOOTMAGIC_COLUMN 0
+	// // #define BOOTMAGIC_ROW 9     // (Not required: globally defined at top)
+    // // #define BOOTMAGIC_COLUMN 0  // (Not required: globally defined at top)
 
 #else
     // Fail-safe: Stop the build if you forgot to specify a side in the terminal
@@ -42,15 +42,30 @@
 #undef  RP2040_BOOTLOADER_DOUBLE_TAP_RESET_TIMEOUT
 #define RP2040_BOOTLOADER_DOUBLE_TAP_RESET_TIMEOUT 1000U
 
-// // #define CONSOLE_ENABLE
+// // #define CONSOLE_ENABLE      // (Not required: disabled to save USB endpoints and RAM)
 #define DEBUG_MATRIX_SCAN_RATE
 
-#define QUANTUM_PAINTER_NUM_FONTS 8
+#define QUANTUM_PAINTER_NUM_FONTS 5 // 5 active fonts: rubik_24, rubik_48, nerd_32, modernpixels_24, modernpixels_12
 
-// #define TAPPING_TERM_PER_KEY
+// #define TAPPING_TERM_PER_KEY   // (Not required unless custom per-key tap terms are needed in C instead of Vial GUI)
 
 // Disable the Leader timer entirely for stress-free single-key macros
 #define LEADER_NO_TIMEOUT
 
-// Disable Quantum Painter screen sleep (Always On)
+// Disable native Quantum Painter display sleep (custom 1-min screensaver & 5-min sleep handled in oled_hope.c)
 #define QUANTUM_PAINTER_DISPLAY_TIMEOUT 0
+
+// Mouse Key Tuning (Near-constant speed, minimal acceleration)
+#define MOUSEKEY_DELAY        0
+#define MOUSEKEY_INTERVAL     16
+#define MOUSEKEY_MAX_SPEED    7
+#define MOUSEKEY_TIME_TO_MAX  150
+
+// Scroll Wheel Tuning
+#define MOUSEKEY_WHEEL_DELAY        0
+#define MOUSEKEY_WHEEL_INTERVAL     50
+#define MOUSEKEY_WHEEL_MAX_SPEED    6
+#define MOUSEKEY_WHEEL_TIME_TO_MAX  80
+
+// Smoother HID reports
+#define MOUSE_EXTENDED_REPORT

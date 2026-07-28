@@ -14,8 +14,6 @@ for f in fonts:
 # The requested icons (16 old + 32 new)
 codepoints = [
     0xF0973,   # 󰥳
-    0xEED4,    # 
-    0xF1D1,    # 
     0xF1FA,    # 
     0xF05C0,   # 󰗀
     0xF0582,   # 󰖂
@@ -25,12 +23,10 @@ codepoints = [
     0xF1105,   # 󱄅
     0xF02A2,   # 󰊢
     0xF0684,   # 󰚄
-    0xF0B5F,   # 󰭟
     0xEE82,    # 
     0xEE7A,    # 
     0xED43,    # 
     0xEFA7,    # 
-    0x26A1,    # ⚡
     0xF4BC,    # 
     0xF428,    # 
     0xF0346,   # 󰍆
@@ -42,7 +38,6 @@ codepoints = [
     0xF08C7,   # 󰣇
     0xF1E9,    # 
     0xEF6D,    # 
-    0xF285,    # 
     0xF06C,    # 
     0xEF56,    # 
     0xF2D6,    # 
@@ -52,7 +47,6 @@ codepoints = [
     0xE782,    # 
     0xE7C5,    # 
     0xE893,    # 
-    0xE811,    # 
     0xE6A4,    # 
     0xE620,    # 
     0xE007,    # 
@@ -63,22 +57,18 @@ codepoints = [
     0xE823,    # 
     0xE806,    # 
     0xE7FA,    # 
-    0xE760,    # 
     0xE66C,    # 
     0xE666,    # 
     0xF490,    # 
-    0xF060F,   # 󰘏
     0xF0CD7,   # 󰳗
     0xF111B,   # 󱄛
     0xF0A08,   # 󰨈
     0xF0BAA,   # 󰮪
     0xF01E4,   # 󰇤
     0xF0816,   # 󰠖
-    0xF111A,   # 󱄚
     0xE214,    # 
     0xE26E,    # 
     0xEF10,    # 
-    0xEF64,    # 
     0xEEB0,    # 
     0xF135,    # 
     0xED1B,    # 
@@ -89,7 +79,6 @@ codepoints = [
     0xEEF8,    # 
     0xE894,    # 
     0xE80D,    # 
-    0xE794,    # 
     0xF1A82,   # 󱪂
     0xF1545,   # 󱕅
     0xF0421,   # 󰐡
@@ -112,15 +101,9 @@ codepoints = [
     0xE7A5,    # 
     0xE82A,    # 
     0xE7D2,    # 
-    0xE7CD,    # 
-    0xE796,    # 
     0xE6B5,    # 
     0xEB73,    # 
-    0xEB44,    # 
-    0xEA69,    # 
     0xE661,    # 
-    0xF0BD9,   # 󰯙
-    0xF13FF,   # 󱏿
     0xF137F,   # 󱍿
     0xF0967,   # 󰥧
     0xF0204,   # 󰈄
@@ -132,15 +115,10 @@ codepoints = [
     0xEE28,    # 
     0xF2D5,    # 
     0xF069,    # 
-    0xE87E,    # 
-    0xE860,    # 
-    0xE85F,    # 
-    0xE830,    # 
     0xE805,    # 
     0xE7F4,    # 
     0xE7D7,    # 
     0xE716,    # 
-    0xE797,    # 
     0xEC10,    # 
     0xF4A1,    # 
     0xF0064,   # 󰁤

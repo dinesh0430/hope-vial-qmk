@@ -23,6 +23,8 @@
 #define ICON_UP (QK_USER + 4)      // Cycle Icon Up
 #define ICON_DN (QK_USER + 5)      // Cycle Icon Down
 #define ICN_RND (QK_USER + 6)      // Randomize Icons
+#define OLED_PU (QK_USER + 7)      // Cycle OLED Page Up
+#define OLED_PD (QK_USER + 8)      // Cycle OLED Page Down
 #define TD_GUI  TD(0)
 
 // 3. Tap Dance Setup
@@ -92,7 +94,7 @@ void keyboard_post_init_user(void) {
 #define TAPPING_TERM 200
 #endif
 
-// 4. Custom State Machine for SP_L1
+// 5. Custom State Machine for SP_L1
 enum spc_state {
     SP_IDLE,
     SP_FIRST_PRESS,
@@ -116,9 +118,9 @@ void matrix_scan_user(void) {
 }
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
-    extern void shuffle_icons(void);
+    extern void oled_reset_screensaver(void);
     if (record->event.pressed) {
-        shuffle_icons(); // Instantly returns if already shuffled!
+        oled_reset_screensaver();
     }
     // If another key is pressed, handle any pending Space state first
     if (record->event.pressed && keycode != SP_L1) {
@@ -205,6 +207,20 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
                 reshuffle_icons();
             }
             return false;
+
+        case OLED_PU:
+            if (record->event.pressed) {
+                extern void cycle_oled_page(bool forward);
+                cycle_oled_page(true);
+            }
+            return false;
+
+        case OLED_PD:
+            if (record->event.pressed) {
+                extern void cycle_oled_page(bool forward);
+                cycle_oled_page(false);
+            }
+            return false;
     }
 
     return true; // Pass all other keys through normally
@@ -228,7 +244,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 
 [0] = LAYOUT(
   KC_GRV , KC_1   , KC_2   , KC_3   , KC_4   , KC_5   ,                      KC_6   , KC_7   , KC_8   , KC_9   , KC_0   , KC_MINS,
-  KC_TAB , KC_Q   , KC_W   , KC_E   , KC_R   , KC_T   ,                      KC_Y   , KC_U   , KC_I   , KC_O   , KC_P   , KC_BSPC,
+  KC_TAB , KC_Q   , KC_W   , KC_E   , KC_R   , KC_T   ,                      KC_Y   , KC_U   , KC_I   , KC_O   , KC_P   , TG(3),
   KC_ESC , KC_A   , KC_S   , KC_D   , KC_F   , KC_G   ,                      KC_H   , KC_J   , KC_K   , KC_L   , KC_SCLN, KC_QUOT,
   KC_LSFT, KC_Z   , KC_X   , KC_C   , KC_V   , KC_B   , KC_MUTE,    XXXXXXX, KC_N   , KC_M   , KC_COMM, KC_DOT , KC_SLSH, KC_RSFT,
                     TD_GUI , KC_LCTL, KC_LALT, SP_L1  , KC_ENT ,    SP_L1  , KC_SPC , KC_RCTL, KC_RALT, KC_RGUI
@@ -252,17 +268,17 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 
 [3] = LAYOUT(
   KC_GRV , KC_1   , KC_2   , KC_3   , KC_4   , KC_5   ,                      KC_6   , KC_7   , KC_8   , KC_9   , KC_0   , KC_MINS,
-  KC_TAB , KC_Q   , KC_W   , KC_E   , KC_R   , KC_T   ,                      KC_Y   , KC_U   , KC_I   , KC_O   , KC_P   , KC_BSPC,
-  KC_ESC , KC_A   , KC_S   , KC_D   , KC_F   , KC_G   ,                      KC_H   , KC_J   , KC_K   , KC_L   , KC_SCLN, KC_QUOT,
+  KC_TAB , KC_Q   , KC_W   , KC_E   , KC_R   , KC_T   ,                      KC_MS_WH_UP, KC_MS_WH_DOWN, KC_MS_BTN1, KC_MS_BTN2, KC_MS_BTN3, TG(3),
+  KC_ESC , KC_A   , KC_S   , KC_D   , KC_F   , KC_G   ,                      KC_MS_LEFT, KC_MS_DOWN, KC_MS_UP, KC_MS_RIGHT, KC_SCLN, KC_QUOT,
   KC_LSFT, KC_Z   , KC_X   , KC_C   , KC_V   , KC_B   , KC_MUTE,    XXXXXXX, KC_N   , KC_M   , KC_COMM, KC_DOT , KC_SLSH, KC_RSFT,
-                    TD_GUI , KC_LCTL, KC_LALT, MO(1)  , KC_ENT ,    KC_SPC , MO(1)  , KC_RCTL, KC_RALT, KC_RGUI
+                    TD_GUI , KC_LCTL, KC_LALT, KC_TRNS, KC_ENT ,    KC_ACL0, KC_ACL2, KC_RCTL, KC_RALT, KC_RGUI
 )
 };
 
 
 const uint16_t PROGMEM encoder_map[][NUM_ENCODERS][2] = {
     [0] = { ENCODER_CCW_CW(KC_BRID, KC_BRIU), ENCODER_CCW_CW(KC_VOLD, KC_VOLU) },
-    [1] = { ENCODER_CCW_CW(ICON_DN, ICON_UP), ENCODER_CCW_CW(ICON_DN, ICON_UP) },
+    [1] = { ENCODER_CCW_CW(OLED_PD, OLED_PU), ENCODER_CCW_CW(OLED_PD, OLED_PU) },
     [2] = { ENCODER_CCW_CW(KC_TRNS, KC_TRNS), ENCODER_CCW_CW(KC_TRNS, KC_TRNS) },
     [3] = { ENCODER_CCW_CW(KC_TRNS, KC_TRNS), ENCODER_CCW_CW(KC_TRNS, KC_TRNS) },
 };
@@ -293,6 +309,9 @@ void leader_end_user(void) {
     oled_set_leader_state(false);
 
     if (leader_sequence_one_key(KC_A)) {
-        SEND_STRING_DELAY("bravewater123@",30);
+        SEND_STRING_DELAY("bravewater123@", 80);
+    } else if (leader_sequence_one_key(KC_S)) {
+        SEND_STRING_DELAY("bravewater123#", 80);
     }
 }
+
